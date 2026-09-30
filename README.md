@@ -1,0 +1,180 @@
+# Risk calculators
+
+This is the arithmetic behind the free futures calculators I keep at https://huntersalgo.com/tools. I pulled the pure functions out of the site so they can be read, tested and reused without the user interface around them.
+
+It is plain JavaScript in ES modules with JSDoc types. There are no dependencies and no build step.
+
+## What is in here
+
+| File | Exports |
+| --- | --- |
+| `src/contracts.mjs` | `CONTRACTS`, `getContract`, `pointValueFromTick`, `ticksToPoints`, `pointsToTicks` |
+| `src/risk-reward.mjs` | `computeRiskReward` |
+| `src/position.mjs` | `computePosition` |
+| `src/margin.mjs` | `computeMargin` |
+| `src/index.mjs` | Everything above, re-exported |
+
+## Contract table
+
+These are the contracts and values the site calculators use. Point value is tick value divided by tick size, which is the dollar value of a 1.00 price move on one contract.
+
+| Symbol | Tick size | Tick value | Point value |
+| --- | --- | --- | --- |
+| ES (E-mini S&P 500) | 0.25 | $12.50 | $50 |
+| NQ (E-mini Nasdaq 100) | 0.25 | $5.00 | $20 |
+| YM (E-mini Dow) | 1 | $5.00 | $5 |
+| RTY (E-mini Russell 2000) | 0.10 | $5.00 | $50 |
+| CL (Crude Oil) | 0.01 | $10.00 | $1,000 |
+| GC (Gold) | 0.10 | $10.00 | $100 |
+| SI (Silver) | 0.005 | $25.00 | $5,000 |
+| MES (Micro E-mini S&P) | 0.25 | $1.25 | $5 |
+| MNQ (Micro E-mini Nasdaq) | 0.25 | $0.50 | $2 |
+| MCL (Micro Crude Oil) | 0.01 | $1.00 | $100 |
+| MGC (Micro Gold) | 0.10 | $1.00 | $10 |
+
+## Functions
+
+### getContract(symbol)
+
+Returns the row of the contract table for a symbol. The match is exact and case sensitive. An unknown symbol returns the ES row instead of throwing, because that is what the site does.
+
+```js
+import { getContract } from './src/index.mjs';
+
+getContract('NQ').pointValue; // 20
+getContract('ZZ').symbol;     // 'ES'
+```
+
+### pointValueFromTick(tickSize, tickValue)
+
+Point value is tick value divided by tick size.
+
+```js
+import { pointValueFromTick } from './src/index.mjs';
+
+pointValueFromTick(0.25, 12.5); // 50
+```
+
+### ticksToPoints(ticks, tickSize) and pointsToTicks(points, tickSize)
+
+Points are ticks multiplied by tick size. Ticks are points divided by tick size. Neither function rounds, so a tick size such as 0.1 can return a value like 2.9999999999999996. Round it yourself if you need a whole number of ticks.
+
+```js
+import { ticksToPoints, pointsToTicks } from './src/index.mjs';
+
+ticksToPoints(40, 0.25); // 10
+pointsToTicks(10, 0.25); // 40
+```
+
+### computeRiskReward(input)
+
+Takes a direction, an entry price, a stop price, a target price, a contract count and a point value.
+
+- For a long, risk in points is entry minus stop, and reward in points is target minus entry.
+- For a short, risk in points is stop minus entry, and reward in points is entry minus target.
+- The ratio is reward points divided by risk points. It is 0 when the risk points are zero or negative.
+- Risk in dollars is the absolute risk points multiplied by point value and by contracts. Reward in dollars is the same with the reward points.
+
+```js
+import { computeRiskReward, getContract } from './src/index.mjs';
+
+computeRiskReward({
+  direction: 'long',
+  entry: 5200,
+  stop: 5190,
+  target: 5220,
+  contracts: 1,
+  pointValue: getContract('ES').pointValue,
+});
+// { riskPoints: 10, rewardPoints: 20, ratio: 2, riskDollars: 500, rewardDollars: 1000 }
+```
+
+Things to know:
+
+- A stop or target on the wrong side of the entry gives a negative `riskPoints` or `rewardPoints`. Check the sign. The dollar figures use the absolute distance, so they stay positive.
+- The contract count is used as given. Zero, negative and fractional counts are not rejected.
+- `NaN` in a price comes back as `NaN` in the points and dollars that depend on it. The ratio is still 0 when the risk is `NaN`.
+- Any direction other than `'long'` is treated as short.
+
+### computePosition(input)
+
+Takes an account size, a contract count that you choose, a stop distance, a target distance, the unit of each distance (`'ticks'` or `'points'`), a tick size and a point value. It does not pick the contract count for you.
+
+- Each distance is converted so the result holds both points and ticks.
+- Risk per contract is stop points multiplied by point value. Reward per contract is target points multiplied by point value.
+- Total risk and total reward are the per contract figures multiplied by contracts.
+- Risk percent is total risk divided by account size, multiplied by 100. It is 0 when the account size is zero or negative.
+- The ratio is reward per contract divided by risk per contract. It is 0 when the risk per contract is zero or negative.
+
+```js
+import { computePosition, getContract } from './src/index.mjs';
+
+const es = getContract('ES');
+
+computePosition({
+  accountSize: 50000,
+  contracts: 1,
+  stop: 10,
+  target: 20,
+  stopUnit: 'points',
+  targetUnit: 'points',
+  tickSize: es.tickSize,
+  pointValue: es.pointValue,
+});
+// {
+//   contracts: 1,
+//   stopPoints: 10, stopTicks: 40,
+//   targetPoints: 20, targetTicks: 80,
+//   riskPerContract: 500, rewardPerContract: 1000,
+//   totalRisk: 500, totalReward: 1000,
+//   riskPercent: 1, ratio: 2
+// }
+```
+
+Things to know:
+
+- The contract count is truncated to a whole number, so 2.9 becomes 2. A count that is `NaN` or infinite becomes 0. A negative count is not rejected.
+- `NaN` for the account size, stop or target is read as 0.
+- A negative stop distance is not rejected. It gives a negative risk and a ratio of 0.
+- The units default to `'points'`. Any unit other than `'ticks'` is read as points.
+
+### computeMargin(input)
+
+Takes an initial margin per contract, a maintenance margin per contract and a contract count. Total initial margin is the initial margin per contract multiplied by contracts. Total maintenance margin is the maintenance margin per contract multiplied by contracts.
+
+This repository holds no margin figures. Margin requirements change and differ between brokers, so you pass in the current numbers from your broker or the exchange.
+
+```js
+import { computeMargin } from './src/index.mjs';
+
+// 1000 and 900 are made-up numbers for the example, not real requirements.
+computeMargin({
+  initialMarginPerContract: 1000,
+  maintenanceMarginPerContract: 900,
+  contracts: 3,
+});
+// { contracts: 3, totalInitial: 3000, totalMaintenance: 2700 }
+```
+
+Things to know:
+
+- The contract count is truncated to a whole number and then held between 1 and 100, which is the range the site calculator allows. Zero, negative, `NaN` and infinite counts become 1. Anything above 100 becomes 100.
+- The margin amounts are used as given.
+
+## Running the tests
+
+The tests use the test runner built into Node.js, version 18 or later. There is nothing to install.
+
+```
+node --test
+```
+
+`npm test` runs the same command.
+
+## Live tools
+
+The calculators these functions come from are at https://huntersalgo.com/tools.
+
+---
+
+These calculators do arithmetic. They do not give trading or financial advice, and the contract values in this file can change; check your broker and the exchange before relying on them. Futures trading involves substantial risk of loss and is not suitable for every investor.
