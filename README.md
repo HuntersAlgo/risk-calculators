@@ -29,12 +29,12 @@ npm test
 Then, from a file in the repo folder:
 
 ```js
-import { computeRiskReward, getContract } from './src/index.mjs';
+import { computeRiskReward, requireContract } from './src/index.mjs';
 
 // One NQ contract, long at 21000, stop 20990, target 21030.
 computeRiskReward({
   direction: 'long', entry: 21000, stop: 20990, target: 21030,
-  contracts: 1, pointValue: getContract('NQ').pointValue,
+  contracts: 1, pointValue: requireContract('NQ').pointValue,
 });
 // { riskPoints: 10, rewardPoints: 30, ratio: 3, riskDollars: 200, rewardDollars: 600 }
 ```
@@ -43,7 +43,7 @@ computeRiskReward({
 
 | File | Exports |
 | --- | --- |
-| `src/contracts.mjs` | `CONTRACTS`, `getContract`, `pointValueFromTick`, `ticksToPoints`, `pointsToTicks` |
+| `src/contracts.mjs` | `CONTRACTS`, `getContract`, `requireContract`, `pointValueFromTick`, `ticksToPoints`, `pointsToTicks` |
 | `src/risk-reward.mjs` | `computeRiskReward` |
 | `src/position.mjs` | `computePosition` |
 | `src/margin.mjs` | `computeMargin` |
@@ -69,9 +69,28 @@ These are the contracts and values the site calculators use. Point value is tick
 
 ## Functions
 
+### requireContract(symbol)
+
+Returns the row of the contract table for a symbol, or throws a `RangeError` if there is no such row. The match is exact and case sensitive: `'NQ'` matches, but `'nq'`, `' NQ'` and `'NQ '` do not. Nothing is trimmed or changed to upper case, and there is no fallback. Added in 1.1.0.
+
+```js
+import { requireContract } from './src/index.mjs';
+
+requireContract('NQ').pointValue; // 20
+requireContract('nq');            // throws RangeError: Unknown contract symbol 'nq'. Known symbols: ES, NQ, ...
+```
+
+Things to know:
+
+- Anything that is not exactly one of the symbols in the table throws, including an empty string, `undefined`, `null`, numbers and `String` objects.
+- The error is always a `RangeError`, so that is the one type to catch.
+- The returned row is the same object that is in `CONTRACTS`, as with `getContract`.
+
 ### getContract(symbol)
 
-Returns the row of the contract table for a symbol. The match is exact and case sensitive. An unknown symbol returns the ES row instead of throwing, because that is what the site does.
+Returns the row of the contract table for a symbol. The match is exact and case sensitive. An unknown symbol returns the ES row instead of throwing, because that is what the site does. It is unchanged in 1.1.0, so existing code keeps working.
+
+**Hazard:** the fallback is silent. A typo or an unsupported symbol is priced as ES and nothing tells you. `getContract('cl')` returns ES with a point value of $50 instead of the $1,000 for CL, so every dollar figure built from it is 20 times too small. `getContract('mnq')` returns $50 instead of $2, so the figures are 25 times too large. Use `requireContract` unless you want that fallback.
 
 ```js
 import { getContract } from './src/index.mjs';
@@ -79,6 +98,17 @@ import { getContract } from './src/index.mjs';
 getContract('NQ').pointValue; // 20
 getContract('ZZ').symbol;     // 'ES'
 ```
+
+### Migrating from getContract
+
+Nothing breaks if you do nothing: `getContract` behaves as it did in 1.0.0. To switch to the strict lookup:
+
+1. Replace `getContract(symbol)` with `requireContract(symbol)`.
+2. Where an unknown symbol can reach the call, catch the `RangeError` and report it rather than carrying on with a guessed contract.
+3. If symbols can arrive in lower case or with spaces, clean them yourself first, for example `requireContract(input.trim().toUpperCase())`. `requireContract` does not do this for you.
+4. If you rely on the ES fallback on purpose, keep calling `getContract` there.
+
+Search your code for `getContract(` to find every call. Calls with a fixed, correct symbol such as `getContract('ES')` return the same row from both functions.
 
 ### pointValueFromTick(tickSize, tickValue)
 
@@ -212,7 +242,7 @@ The same tests run on Node.js 18, 20 and 22 for every push and pull request, wit
 
 The calculators these functions come from are at https://huntersalgo.com/tools.
 
-Found a wrong result or an out-of-date contract value? [Open an issue](https://github.com/HuntersAlgo/risk-calculators/issues/new/choose) with the input you used.
+Found a wrong result or an out-of-date contract value? [Open an issue](https://github.com/HuntersAlgo/risk-calculators/issues/new/choose) with the input you used. [CONTRIBUTING.md](CONTRIBUTING.md) covers how to report a bug, which sources I accept for contract values, and how to send a pull request.
 
 ---
 

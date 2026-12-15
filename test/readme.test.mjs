@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CONTRACTS, computeRiskReward, getContract } from '../src/index.mjs';
+import { CONTRACTS, computeRiskReward, requireContract } from '../src/index.mjs';
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 
@@ -20,10 +20,11 @@ describe('README', () => {
     assert.deepEqual(
       computeRiskReward({
         direction: 'long', entry: 21000, stop: 20990, target: 21030,
-        contracts: 1, pointValue: getContract('NQ').pointValue,
+        contracts: 1, pointValue: requireContract('NQ').pointValue,
       }),
       { riskPoints: 10, rewardPoints: 30, ratio: 3, riskDollars: 200, rewardDollars: 600 },
     );
+    assert.ok(readme.includes("contracts: 1, pointValue: requireContract('NQ').pointValue,"));
     assert.ok(readme.includes('{ riskPoints: 10, rewardPoints: 30, ratio: 3, riskDollars: 200, rewardDollars: 600 }'));
   });
 });

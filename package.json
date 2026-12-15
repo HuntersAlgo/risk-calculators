@@ -1,6 +1,6 @@
 {
   "name": "risk-calculators",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The arithmetic behind the free futures calculators at huntersalgo.com/tools: risk/reward, position risk, tick and point value, margin totals.",
   "type": "module",
   "exports": "./src/index.mjs",
