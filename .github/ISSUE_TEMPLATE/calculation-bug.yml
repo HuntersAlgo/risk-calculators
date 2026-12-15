@@ -16,6 +16,7 @@ body:
         - computePosition
         - computeMargin
         - getContract
+        - requireContract
         - pointValueFromTick
         - ticksToPoints or pointsToTicks
     validations:

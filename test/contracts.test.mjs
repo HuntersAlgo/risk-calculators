@@ -1,8 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CONTRACTS, getContract, pointValueFromTick, ticksToPoints, pointsToTicks,
+  CONTRACTS, getContract, requireContract, pointValueFromTick, ticksToPoints, pointsToTicks,
 } from '../src/index.mjs';
+
+// Inputs that are not exactly one of the table symbols.
+const NOT_SYMBOLS = [
+  'ZZ', '', 'nq', 'es', ' NQ', 'NQ ', 'N Q', 'constructor', 'toString',
+  undefined, null, 0, NaN, {}, ['ES'], new String('ES'), Symbol('ES'),
+];
 
 describe('contract table', () => {
   it('lists the eleven contracts in the order the site uses', () => {
@@ -38,6 +44,45 @@ describe('contract table', () => {
     assert.equal(getContract('ZZ').symbol, 'ES');
     assert.equal(getContract('').symbol, 'ES');
     assert.equal(getContract('nq').symbol, 'ES');
+  });
+});
+
+describe('requireContract', () => {
+  it('is exported from the package entry point', async () => {
+    const pkg = await import('risk-calculators');
+    assert.equal(typeof pkg.requireContract, 'function');
+    assert.equal(pkg.requireContract, requireContract);
+  });
+
+  it('returns the table row for every symbol', () => {
+    for (const c of CONTRACTS) {
+      assert.equal(requireContract(c.symbol), c);
+      assert.equal(requireContract(c.symbol), getContract(c.symbol));
+    }
+  });
+
+  it('throws a RangeError for unknown, empty, padded, lower-case and non-string input', () => {
+    for (const s of NOT_SYMBOLS) {
+      assert.throws(() => requireContract(s), RangeError);
+    }
+  });
+
+  it('names the bad symbol and the known symbols in the error', () => {
+    assert.throws(() => requireContract('nq'), {
+      name: 'RangeError',
+      message: "Unknown contract symbol 'nq'. Known symbols: ES, NQ, YM, RTY, CL, GC, SI, MES, MNQ, MCL, MGC.",
+    });
+    assert.throws(() => requireContract(undefined), {
+      name: 'RangeError',
+      message: /^Unknown contract symbol \(undefined\)\./,
+    });
+  });
+
+  it('never falls back to ES, while getContract keeps its fallback', () => {
+    for (const s of NOT_SYMBOLS) {
+      assert.equal(getContract(s).symbol, 'ES');
+      assert.throws(() => requireContract(s), RangeError);
+    }
   });
 });
 

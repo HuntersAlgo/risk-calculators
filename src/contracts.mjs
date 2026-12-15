@@ -27,11 +27,29 @@ export const CONTRACTS = [
 
 /**
  * Look up a contract by symbol. An unknown symbol returns the first entry (ES).
+ * Kept for backwards compatibility. Use requireContract to fail on an unknown symbol.
  * @param {string} symbol
  * @returns {Contract}
  */
 export function getContract(symbol) {
   return CONTRACTS.find((c) => c.symbol === symbol) ?? CONTRACTS[0];
+}
+
+/**
+ * Look up a contract by symbol, or throw. The match is exact and case sensitive,
+ * nothing is trimmed and there is no fallback.
+ * @param {string} symbol
+ * @returns {Contract}
+ * @throws {RangeError} When no contract has exactly this symbol.
+ */
+export function requireContract(symbol) {
+  const contract = CONTRACTS.find((c) => c.symbol === symbol);
+  if (!contract) {
+    const shown = typeof symbol === 'string' ? `'${symbol}'` : `(${typeof symbol})`;
+    const known = CONTRACTS.map((c) => c.symbol).join(', ');
+    throw new RangeError(`Unknown contract symbol ${shown}. Known symbols: ${known}.`);
+  }
+  return contract;
 }
 
 /**
