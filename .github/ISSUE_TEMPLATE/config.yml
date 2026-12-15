@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Live calculators
+    url: https://huntersalgo.com/tools
+    about: The calculators these functions come from.
+  - name: Questions about HuntersAlgo
+    url: https://huntersalgo.com/discord
+    about: The Discord is the fastest place to ask about the strategies and setup.
