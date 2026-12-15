@@ -1,0 +1,46 @@
+name: Contract value correction
+description: A tick size, tick value or point value in the contract table is wrong or out of date.
+title: "Contract value: "
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repo holds no margin figures by design, so margin changes are out of scope. This tracker is public; leave out personal and account details.
+  - type: input
+    id: symbol
+    attributes:
+      label: Symbol
+      placeholder: MGC
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: Field
+      options:
+        - Tick size
+        - Tick value
+        - Point value
+        - Name
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: Value in this repo
+    validations:
+      required: true
+  - type: input
+    id: correct
+    attributes:
+      label: Correct value
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Link to the exchange contract specification.
+    validations:
+      required: true

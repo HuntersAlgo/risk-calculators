@@ -1,8 +1,43 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="HuntersAlgo risk calculators: tick, point, risk and margin arithmetic for futures. Arithmetic only, not trading advice." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://huntersalgo.com/">huntersalgo.com</a> ·
+  <a href="https://huntersalgo.com/tools">Live calculators</a> ·
+  <a href="https://github.com/HuntersAlgo/huntersalgo-results">Published test files</a> ·
+  <a href="https://github.com/HuntersAlgo/huntersalgo-setup">Setup docs</a> ·
+  <a href="https://github.com/HuntersAlgo/hunterstrike-playbook">HunterStrike playbook</a>
+</p>
+
 # Risk calculators
 
 This is the arithmetic behind the free futures calculators I keep at https://huntersalgo.com/tools. I pulled the pure functions out of the site so they can be read, tested and reused without the user interface around them.
 
 It is plain JavaScript in ES modules with JSDoc types. There are no dependencies and no build step.
+
+## Quick start
+
+Node.js 18 or later, nothing to install.
+
+```
+git clone https://github.com/HuntersAlgo/risk-calculators.git
+cd risk-calculators
+npm test
+```
+
+Then, from a file in the repo folder:
+
+```js
+import { computeRiskReward, getContract } from './src/index.mjs';
+
+// One NQ contract, long at 21000, stop 20990, target 21030.
+computeRiskReward({
+  direction: 'long', entry: 21000, stop: 20990, target: 21030,
+  contracts: 1, pointValue: getContract('NQ').pointValue,
+});
+// { riskPoints: 10, rewardPoints: 30, ratio: 3, riskDollars: 200, rewardDollars: 600 }
+```
 
 ## What is in here
 
@@ -169,11 +204,15 @@ The tests use the test runner built into Node.js, version 18 or later. There is 
 node --test
 ```
 
-`npm test` runs the same command.
+`npm test` runs the same command. `test/readme.test.mjs` also checks that the contract table in this README matches `src/contracts.mjs`, so the two cannot drift apart.
+
+The same tests run on Node.js 18, 20 and 22 for every push and pull request, with a check that the links in this README resolve.
 
 ## Live tools
 
 The calculators these functions come from are at https://huntersalgo.com/tools.
+
+Found a wrong result or an out-of-date contract value? [Open an issue](https://github.com/HuntersAlgo/risk-calculators/issues/new/choose) with the input you used.
 
 ---
 

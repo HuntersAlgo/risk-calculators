@@ -1,0 +1,48 @@
+name: Calculation bug
+description: A function returns a result you believe is wrong.
+title: "Calculation: "
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This tracker is public. Use made-up or rounded numbers; do not include account balances, broker statements or personal details.
+  - type: dropdown
+    id: function
+    attributes:
+      label: Function
+      options:
+        - computeRiskReward
+        - computePosition
+        - computeMargin
+        - getContract
+        - pointValueFromTick
+        - ticksToPoints or pointsToTicks
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The exact call, so it can be run as a test.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What it returned
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      placeholder: "22.11.0"
